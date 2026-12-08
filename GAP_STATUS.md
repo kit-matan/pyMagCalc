@@ -916,6 +916,56 @@ unreferenced branch in a legacy example script, covered by `ruff --select F821`)
 | 6 | `write_mcif` emitted colliding labels (`Cu1, Cu1, Cu11` → `Cu1, Cu11, Cu11`), and `read_mcif` then rejected the file blaming a magnetic stabiliser — a writer producing files its own reader refuses | It was KNOWN, and `magpipe/tests/test_magndata.py` used it as the FIXTURE for "an unreadable entry is reported". A fixture that depends on a bug disappears with the bug and takes its check along; that test now hand-writes the colliding file | `tests/test_diffraction.py::test_write_mcif_labels_are_unique` |
 | 7 | `NameError` in a log message in `examples/materials/aCVO/sw_cvo.py` (legacy standalone script) | Unreferenced branch; found by `ruff --select F821` | `ruff --select F821` |
 
+### A bug audit, 2026-11-21 — 20 defects, and the degenerate block in two kernels
+
+Full gate after the audit: **3287 passed, 2 skipped, 0 failed, 19 min 49 s**
+(`MAGCALC_NO_GUI=1 python -m pytest -m "" -rs` from the workspace root, 2026-11-21 19:50,
+pyMagCalc `85d1f5e`, fMagCalc `ef31a5b` installed, rsMagCalc `eea7c0d`). That is the 3234
+of OPEN_WORK item 13's gate plus 53 new tests. The two skips are the structural pair
+(`seekpath` absent, ALPS present). The machine was idle at the start (1-min load 3) and
+the gate's own `-n auto` workers took the load to about 600 mid-run, so a high load
+during a gate is not by itself a sign of a busy machine.
+
+A first run the same day read 3209 passed, 80 skipped: 78 of those skips were the
+node-dependent files (`test_gui_roundtrip.py`, `test_native_emitter_parity.py`,
+`test_native_visualizer_parity.py`), skipped because the launching shell had no
+`/usr/local/bin` on its `PATH` and `shutil.which("node")` found nothing. Launch the gate
+from a login shell, or check the skip count against 2.
+
+| Module | Defect | Now |
+|--------|--------|-----|
+| `generic_model` | `type: sia` with an expression value (`-D`, `2*D`) fell back to the FIRST parameter on the symbolic LSWT path | resolved through the parameter map |
+| `generic_model` | the builder's `{atom_label, K}` spelling was read as "all atoms, no value" | accepted |
+| `generic_model` | a `sia`/`sia_matrix`/`stevens` entry naming a label that matches no site vanished silently | raises `ValueError` |
+| `generic_model` | a lattice written with only `a` was expanded with b = c = 1 | b and c default to a |
+| `config_builder` | an `anisotropic_exchange` rule kept only the diagonal of the rotated tensor, dropping the xy terms that a 3- or 6-fold image needs | promoted to `interaction_matrix` when the rotated tensor has off-diagonal terms |
+| `config_builder` | `_find_atom_at_pos` missed a site stored outside [0, 1) | nearest image |
+| `config_builder` | `analyze_bond_symmetry` searched a fixed ±2 cells whatever `max_distance` was | searches the shell `max_distance` needs |
+| `config_builder` | a space group with two origin choices silently meant the first | `lattice_parameters.hall_number` selects the setting; a warning when two origins exist and none is chosen |
+| `fitting` | the NeXus loader returned no `q` and zero errors on empty bins | returns `q` and Poisson errors |
+| `fitting` | `_powder_samples` was read but never set | `powder_samples` is a `FitProblem` argument |
+| `fitting` | `expr` on a non-varied parameter was ignored; `bounds: [0, null]` raised | both honoured |
+| `linalg` | a degenerate block was orthonormalized with a EUCLIDEAN Gram–Schmidt, which is g-orthogonal only for a symmetry-related pair; at an accidental crossing of bands with different Bogoliubov angles the group's summed intensity was off by up to 12 % from Colpa | orthonormalized in the bosonic metric, rotation applied only when Q†gQ is not already diagonal |
+| fMagCalc `magcalc_kkd.f90` | the same defect in the Fortran port (1.2 % on two weakly coupled chains through `calculate_sqw(backend="fortran")`) | `g_orthogonalize`, called from `apply_gs`; agrees with NumPy to 1e-15 |
+| `core` | `calculate_sqw` refused a single 1-D q; the Fortran backend refused a dict `cross_section` | both accepted |
+| `spiral_opt` | one common spin length for a mixed-spin cell | per-site spin lengths |
+| `scga` | mesh axes read off Cartesian bond components, so a chain along y got the wrong mesh and λ | from integer cell offsets |
+| `classical_dynamics` | 'perp' at q = 0 disagreed with SCGA's | (2/3) Tr in both |
+| `thermal_mc` | `n_sweeps <= n_equil` measured nothing and returned NaN averages | raises |
+| `runner` | an undefined q-path label truncated the path without a message | raises |
+| `qe_resolution` | `fraction` was 0/0 at zero width | the step limit (1 inside the bin, 1/2 on an edge) |
+| `mcif` | `unit_axes` moments came out with the wrong length and angle under a symop mixing axes of unequal length | transformed correctly |
+
+Pinned by `tests/test_bug_audit_regressions.py` (30 tests, one per defect) and
+`tests/test_accidental_degeneracy.py` (NumPy per-q against Colpa, Fortran against both,
+SU(N) Rust against NumPy at a crossing); fMagCalc `tests/test_degenerate_and_gapless.py`
+has the Fortran case. The Fortran cases were checked to FAIL against the old library.
+The `test_bug_audit_regressions.py` tests were written from reproductions that showed
+the wrong result before each fix, but were not themselves rerun on the unfixed tree.
+
+The Rust kernels needed no change: rsMagCalc's LSWT kernel is Colpa, which is
+paraunitary by construction, so it has no Gram–Schmidt path.
+
 ### Per-site g-tensors with parameter entries, 2026-10-13
 
 Found while modelling α-Cu₂V₂O₇ with a symmetry-related off-diagonal g_ac (the 16 Cu sites need ±g_ac). The g-tensor

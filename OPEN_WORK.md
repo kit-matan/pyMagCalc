@@ -232,6 +232,16 @@ known; item 3 is done:
       version resuming bit for bit); rsMagCalc `tests/test_build_info.py`. Without the fix the
       first two fail. Gate 3234 passed, 2 skipped, 0 failed, 18 min 21 s (the 3231 of item 9's
       gate plus these three).
+14. **A bug audit: 20 defects in the model, builder, fitting and the per-q kernels. DONE
+    2026-11-21.** Among them, a degenerate block orthonormalized in the Euclidean metric
+    (NumPy per-q path and its Fortran port), which put the summed intensity at an
+    accidental band crossing up to 12 % off Colpa. The table is in `GAP_STATUS.md`, "A bug
+    audit, 2026-11-21". Merged and pushed (pyMagCalc `85d1f5e`, fMagCalc `ef31a5b`;
+    rsMagCalc unchanged). Gate 3287 passed, 2 skipped, 0 failed, 19 min 49 s (the 3234 of
+    item 13's gate plus 53 new tests).
+    - **Left open:** `lattice_parameters.hall_number` is not yet in TUTORIAL or the guide;
+      fMagCalc's `cmake --build` fails at link ("library 'System' not found") and the
+      installed dylib was linked by hand against the CommandLineTools SDK.
 
 Items 3 and 4 come from the 2026-10-27 assessment of what is still worth compiling.
 Its third candidate, the Ewald dipolar sum, is done (`GAP_STATUS.md`, "Ewald dipolar
