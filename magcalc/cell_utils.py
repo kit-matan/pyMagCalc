@@ -119,8 +119,7 @@ def subcrystal(crystal_structure: Dict[str, Any],
     return out
 
 
-def irreducible_bz_path(cell: Cell, reference_distance: float = 0.025,
-                        symprec: float = 1e-4) -> Dict[str, Any]:
+def irreducible_bz_path(cell: Cell, symprec: float = 1e-4) -> Dict[str, Any]:
     """Suggested high-symmetry path through the irreducible BZ (Sunny
     `print_irreducible_bz_paths`), via `seekpath`.
 
@@ -141,8 +140,10 @@ def irreducible_bz_path(cell: Cell, reference_distance: float = 0.025,
                              np.asarray(positions, float).tolist(),
                              [int(n) for n in numbers]),
                             with_time_reversal=True,
-                            reference_distance=reference_distance,
                             symprec=symprec)
+    # Only the labelled points and segments are returned, so `get_path` is enough;
+    # `reference_distance` (k-point spacing) belongs to `get_explicit_k_path` and
+    # `get_path` rejects it with a TypeError.
     return {
         "point_coords": {k: list(map(float, v))
                          for k, v in res["point_coords"].items()},
