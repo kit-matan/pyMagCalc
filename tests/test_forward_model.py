@@ -9,7 +9,6 @@ difference -- including the Bose factor and the energy-gain line -- and the Sobo
 estimate must converge to it as the number of samples grows.
 """
 import copy
-import logging
 import os
 import sys
 
@@ -29,7 +28,7 @@ from magcalc.numerical import thermal_bose_prefactor
 sys.path.insert(0, os.path.dirname(__file__))
 from test_neutron_data import write_cells, write_mdnorm  # noqa: E402
 
-logging.disable(logging.CRITICAL)
+pytestmark = pytest.mark.usefixtures("quiet_logging")   # see tests/conftest.py
 
 A, B_LAT, C_LAT = 3.0, 10.0, 10.0
 S, J, FIELD = 1.0, -1.0, 2.0

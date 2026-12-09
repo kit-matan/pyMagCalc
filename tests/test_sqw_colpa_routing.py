@@ -26,7 +26,6 @@ Inside an exactly degenerate group only the group total is an observable, so eve
 comparison is of energy-group totals.
 """
 import functools
-import logging
 import os
 import sys
 
@@ -41,7 +40,7 @@ from magcalc.generic_model import GenericSpinModel
 sys.path.insert(0, os.path.dirname(__file__))
 from test_single_k import K_SW03, build_calc, chain_config, qcart_chain  # noqa: E402
 
-logging.disable(logging.CRITICAL)
+pytestmark = pytest.mark.usefixtures("quiet_logging")   # see tests/conftest.py
 
 P_GEN = [0.3, -0.5, 0.81]
 CROSS_SECTIONS = [

@@ -92,6 +92,47 @@ def pytest_runtest_setup(item):
         matplotlib.use("Agg", force=True)
 
 
+@pytest.fixture(autouse=True)
+def _logging_is_on():
+    """Every test starts with logging enabled, whatever ran or was imported before.
+
+    `logging.disable` is process-wide. fMagCalc's tests, collected in the same
+    session by the workspace-root gate, still call it at import, and this conftest
+    cannot reach them. Autouse fixtures are set up before requested ones, so
+    `quiet_logging` below still switches it off for the tests that ask."""
+    import logging
+
+    logging.disable(logging.NOTSET)
+    yield
+
+
+@pytest.fixture
+def quiet_logging():
+    """Switch logging off for one test and put it back.
+
+    For modules whose tests drive the engine through thousands of logged calls:
+    `pytestmark = pytest.mark.usefixtures("quiet_logging")`.
+
+    NEVER call `logging.disable(...)` at module level in a test file. It is
+    process-wide and nothing undoes it, and every xdist worker imports every test
+    module at collection, so six modules doing it switched logging off for the WHOLE
+    session. `test_config_smoke.py`, whose check is "this config logged no ERROR and
+    no unexpected WARNING", then saw no records at all and passed on anything: run
+    alone it failed 10 of 64 shipped configs that every full gate had passed
+    (GAP_STATUS, "Unknown config keys, tests that wrote into the
+    repository, and a blind smoke test"). `tests/test_logging_guard.py`
+    pins both halves.
+    """
+    import logging
+
+    previous = logging.root.manager.disable
+    logging.disable(logging.CRITICAL)
+    try:
+        yield
+    finally:
+        logging.disable(previous)
+
+
 @pytest.fixture(params=["numpy", "rust"])
 def kernels(request):
     """Run a test under both kernel sets (`calculation.kernels`).

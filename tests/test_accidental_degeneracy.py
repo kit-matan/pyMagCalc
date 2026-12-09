@@ -16,7 +16,6 @@ The Rust kernels have no Gram-Schmidt path (rsMagCalc's LSWT kernel is Colpa); t
 test pins it to NumPy at an accidental crossing all the same.
 """
 import copy
-import logging
 
 import numpy as np
 import pytest
@@ -27,7 +26,7 @@ from magcalc.generic_model import GenericSpinModel
 from magcalc.linalg import KKdMatrix
 from magcalc.numerical import colpa_amplitudes_from_h, contract_cross_section_batch
 
-logging.disable(logging.CRITICAL)
+pytestmark = pytest.mark.usefixtures("quiet_logging")   # see tests/conftest.py
 
 UD = np.linalg.qr(np.random.default_rng(0).normal(size=(6, 6)))[0].astype(complex)
 Q = np.array([0.3, 0.1, 0.2])

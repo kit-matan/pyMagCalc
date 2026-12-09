@@ -966,12 +966,10 @@ the wrong result before each fix, but were not themselves rerun on the unfixed t
 The Rust kernels needed no change: rsMagCalc's LSWT kernel is Colpa, which is
 paraunitary by construction, so it has no Gram–Schmidt path.
 
-### Unknown config keys, and tests that wrote into the repository, 2026-12-09
+### Unknown config keys, tests that wrote into the repository, and a blind smoke test, 2026-12-09
 
-Found by a review of the workspace. On branch `fix/config-keys-and-test-outputs`; the
-full gate has not been run on it. The fast suite read 1806 passed, 1 failed, 1 skipped
-(6 min 29 s); the failure was `test_classical_window.py`'s no-warning assertion on the
-`plotting.enabled` key below, which passes with the key removed.
+Found by a review of the workspace. On branch `fix/config-keys-and-test-outputs`, not
+merged; the gate is at the end of this section.
 
 **A misspelled key ran on the default.** The schema is permissive (`extra='allow'` on
 every model, most blocks plain dicts), so `calculation: {hamiltonain_builder: symbolic}`
@@ -1016,16 +1014,49 @@ differing in the 14th digit (commits `97787ea` and `8784bca` carry that churn). 
 test now copies the config's directory to `tmp_path` and runs the copy; after the 64
 smoke cases the tree is clean.
 
-**Found on the way, not fixed: the gate's smoke test sees no log records.** Six test
-modules call `logging.disable(logging.CRITICAL)` at import (`test_corrections.py`,
+**The smoke test saw no log records.** Six test modules called
+`logging.disable(logging.CRITICAL)` at import (`test_corrections.py`,
 `test_accidental_degeneracy.py`, `test_gapless_backends.py`, `test_forward_model.py`,
-`test_sqw_batch.py`, `test_sqw_colpa_routing.py`). Every xdist worker imports every
-module at collection, so logging is off for the whole session and
-`test_shipped_config_runs_without_logging_an_error` passes whatever a config logs. Run
-alone (`pytest -m "" tests/test_config_smoke.py`), 10 of the 64 configs fail, on `master`
-as on this branch: seven on the `show_plot suppressed` warning, which is not in
-`ALLOWED_WARNINGS`, and three on `linalg` ERRORs at q = 0 (`SW10_energy_cut`,
-`SW37_triangular_AFM_instrument`, `SW03 config_supercell_auto.yaml`). OPEN_WORK item 15.
+`test_sqw_batch.py`, `test_sqw_colpa_routing.py`). The call is process-wide and nothing
+undid it, and every xdist worker imports every module at collection, so the whole gate
+ran with logging off: `test_shipped_config_runs_without_logging_an_error` collected
+nothing and passed whatever a config logged. Run alone it failed 10 of the 64 configs,
+on `master` as on this branch. Fixed: the six modules use a `quiet_logging` fixture
+(off for one test, then restored), an autouse fixture in `tests/conftest.py` starts
+every test with logging on (fMagCalc's tests, collected in the same session, still call
+`logging.disable` at import), and the smoke test asserts that logging is on before it
+runs. `tests/test_logging_guard.py` (6 tests) pins it, with a scan that fails on a
+module-level `logging.disable` in any test file.
+
+The 10 configs, settled:
+
+| Configs | What they logged | Outcome |
+|---------|------------------|---------|
+| KFe3J, aCVO ×2, ZnCVO, FeI2 SU(N), aRuCl3 ×2 | `show_plot suppressed` (WARNING) | correct behaviour under pytest; in `ALLOWED_WARNINGS` with the reason |
+| `SW10_energy_cut` (125 warnings), `SW37_triangular_AFM_instrument` (16) | `linalg` WARNINGs at Bragg points: "No matching -q eigenvector subspace", "Number of matched -q vectors", "Sign mismatch between G_ii and N_ii" | log noise on a correct spectrum, see below; now DEBUG |
+| `SW03 config_supercell_auto.yaml` | the same, plus "Significant imaginary part in energy eigenvalues" | the first as above; the second is the S(Q,ω) path's report of the instability the config accepts with `on_imaginary: warn`, in `ALLOWED_WARNINGS` |
+
+They were WARNINGs, not ERRORs, and no number was wrong. At a Bragg point the Goldstone
+modes have ω = 0 exactly and the q takes the per-q KKdMatrix fallback. The zero-mode
+rule already reports those modes with zero intensity. The fallback then warned about
+the same modes twice more: a defective mode has no −q partner to match, and at ω = 0
+the ±ω partners are degenerate, so the sort puts either one in either block and the
+pseudo-norm has the "wrong" sign (SW37: all three spiral channels at Γ, N = ∓1). Checked
+on SW10 at (1,0,0): the two zero modes are reported as 0 and the 4 meV pair keeps
+0.418 + 0.418, against a total of 0.823 at (1.01,0,0); at (1,1,0) the Goldstone weight
+is reported as 0 where it is 17.6 per mode at (1.01,1,0), which is the documented
+convention at an exact Bragg point. In `magcalc/linalg.py` both messages are DEBUG when
+the mode carries no intensity (α = 0 for the match, ω at the noise floor for the sign),
+and the count line leaves such modes out. A finite-energy mode still warns. Only the
+log level changed: `tests/test_zero_mode_log_noise.py` (4 tests) pins the quiet Bragg
+points, the unchanged intensities and both still-loud cases, and fails on the old code.
+
+Full gate with all of the above: **3327 passed, 2 skipped, 0 failed, 24 min 08 s**
+(`MAGCALC_NO_GUI=1 python -m pytest -m "" -rs` from the workspace root, 2026-12-09,
+pyMagCalc on branch `fix/config-keys-and-test-outputs`, fMagCalc `ef31a5b`, rsMagCalc
+`eea7c0d`). That is the 3287 of the bug audit's gate plus 40 new tests, with the smoke
+test now reading the log, and the tree was clean afterwards. The skips are the
+structural pair (`seekpath` present, ALPS present).
 
 ### Per-site g-tensors with parameter entries, 2026-10-13
 

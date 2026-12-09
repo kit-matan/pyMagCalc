@@ -294,7 +294,12 @@ def _calculate_alpha_matrix(
         # Check for sign mismatch only if norm is not near zero
         # Use the squared threshold here as well for consistency
         if G_ii * norm_sq_N_ii < -zero_threshold_sq:
-            logger.warning(
+            # At omega = 0 the +omega and -omega partners are degenerate and the sort
+            # puts either one in either block, so a wrong-sign norm there says nothing
+            # (every Bragg point of a spiral: SW37's three channels at Gamma). The
+            # mode is dropped as before; only a mode with a real energy is reported.
+            log = logger.debug if zero_mode[i] else logger.warning
+            log(
                 f"Sign mismatch between G_ii ({G_ii}) and N_ii ({norm_sq_N_ii:.2e}) for eigenvector {i} at {q_vector_label}. Setting alpha_ii to 0."
             )
             alpha_diag_sq[i] = 0.0
@@ -385,6 +390,12 @@ def _match_and_reorder_minus_q(
         return np.conj(np.concatenate((v[nspins:nspins2], v[0:nspins])))
 
     matched_count = 0
+    # +q modes whose alpha is already zero (an exact zero mode, a dropped norm).
+    # They carry no intensity whatever their -q partner is, so failing to find one
+    # changes nothing and is not reported: at a Bragg point the Goldstone modes
+    # are defective, no partner exists, and every such q logged a warning per mode
+    # (SW10's energy cut: 125 of them on a correct spectrum).
+    inert_unmatched = 0
 
     def _match_block(target_indices, candidate_indices, reordered_offset):
         """Match +q eigenvectors against a block of -q eigenvectors.
@@ -400,7 +411,7 @@ def _match_and_reorder_minus_q(
         Without this, degenerate bands (e.g. collinear two-sublattice AFM
         with anisotropy) silently lose all S(q,w) weight.
         """
-        nonlocal matched_count
+        nonlocal matched_count, inert_unmatched
 
         # Group candidates into degenerate subspaces by eigenvalue.
         groups = []  # each: {'idx': [...], 'eig': value, 'assigned': [vecs]}
@@ -438,7 +449,9 @@ def _match_and_reorder_minus_q(
                     best = (nP, g, proj)
 
             if best is None or best[0] < norm_target - match_tol:
-                logger.warning(
+                inert = alpha_p[i_p, i_p] == 0
+                inert_unmatched += int(inert)
+                (logger.debug if inert else logger.warning)(
                     f"No matching -q eigenvector subspace found for +q eigenvector "
                     f"index {i_p} at {q_vector_label}"
                     + (f" (best projection {best[0]:.6f})" if best else "")
@@ -486,7 +499,7 @@ def _match_and_reorder_minus_q(
     # Loop 2: last nspins of +q against the first -q block.
     _match_block(range(nspins, nspins2), range(nspins), -nspins)
 
-    if matched_count != nspins2:
+    if matched_count + inert_unmatched != nspins2:
         logger.warning(
             f"Number of matched -q vectors ({matched_count}) does not equal {nspins2} at {q_vector_label}"
         )

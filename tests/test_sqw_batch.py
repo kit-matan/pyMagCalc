@@ -18,7 +18,6 @@ SAME quantity as the per-q path:
 """
 import copy
 import json
-import logging
 import os
 import sys
 
@@ -33,7 +32,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from test_gapless_backends import _fm_chain, _neel_chain  # noqa: E402
 from test_mixed_spin_sqw import _ferri_calc  # noqa: E402
 
-logging.disable(logging.CRITICAL)
+pytestmark = pytest.mark.usefixtures("quiet_logging")   # see tests/conftest.py
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 

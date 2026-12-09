@@ -243,22 +243,24 @@ known; item 3 is done:
       fMagCalc's `cmake --build` fails at link ("library 'System' not found") and the
       installed dylib was linked by hand against the CommandLineTools SDK.
 
-15. **Unknown config keys were accepted in silence; tests wrote into `examples/`. DONE
-    2026-12-09 on branch `fix/config-keys-and-test-outputs`, not merged, full gate not
-    run.** `magcalc/known_keys.py`, a WARNING from `magcalc run` and from
-    `magcalc validate` (`--strict`), the two `test_q_neq_0_instability.py` tests on
-    `tmp_path`, and the smoke test on a private copy of each example directory
-    (`GAP_STATUS.md`, "Unknown config keys, and tests that wrote into the repository").
-    - **Open: the gate's smoke test is blind.** Six test modules call
-      `logging.disable(logging.CRITICAL)` at import, which turns logging off in every
-      xdist worker, so the smoke test's ERROR and WARNING checks pass on anything. Run
-      alone it fails on 10 of 64 configs: seven need a `show_plot suppressed` entry in
-      `ALLOWED_WARNINGS`, and three log `linalg` ERRORs at q = 0 (SW10, SW37, SW03
-      `config_supercell_auto.yaml`) that nobody has looked at. Injection point: replace
-      the module-level `logging.disable` calls with a fixture that restores the level,
-      or reset it in `conftest.pytest_runtest_setup`; then settle the 10.
+15. **Unknown config keys were accepted in silence; tests wrote into `examples/`; the
+    gate's smoke test saw no log records. DONE 2026-12-09 on branch
+    `fix/config-keys-and-test-outputs`, not merged.** `magcalc/known_keys.py`, a WARNING
+    from `magcalc run` and from `magcalc validate` (`--strict`); the two
+    `test_q_neq_0_instability.py` tests on `tmp_path`; the smoke test on a private copy
+    of each example directory. Six test modules called `logging.disable` at import and
+    switched logging off for the whole session, so the smoke test passed on anything;
+    they use a fixture now. Of the 10 configs it then failed, seven only logged
+    `show_plot suppressed`, and three logged `linalg` warnings about exact zero modes at
+    Bragg points, which were noise on correct spectra and are DEBUG now
+    (`GAP_STATUS.md`, "Unknown config keys, tests that wrote into the repository, and a
+    blind smoke test"). Gate 3327 passed, 2 skipped, 0 failed, 24 min 08 s.
     - **Open:** the Studio's `energy_resolution` and `momentum_max` plot fields are
-      written to the config and read by nothing.
+      written to the config and read by nothing. fMagCalc's tests still call
+      `logging.disable` at import (harmless to pyMagCalc's tests since the autouse
+      reset, but the same trap inside fMagCalc's own).
+    - **Open:** the wiki is stale for TUTORIAL and the guide
+      (`python tools/sync_wiki.py --push`).
 
 Items 3 and 4 come from the 2026-10-27 assessment of what is still worth compiling.
 Its third candidate, the Ewald dipolar sum, is done (`GAP_STATUS.md`, "Ewald dipolar

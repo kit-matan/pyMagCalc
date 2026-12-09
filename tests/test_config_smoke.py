@@ -132,6 +132,16 @@ ALLOWED_WARNINGS = {
         "Same three configs plus SW03 (its commensurate approximation to an "
         "incommensurate spiral) and SW18. All carry `on_imaginary: warn` "
         "deliberately; CLAUDE.md requires a comment saying why, and they have one.",
+    "Significant imaginary part in energy eigenvalues":
+        "The S(Q,w) path's per-q report of the same instability, from the KKdMatrix "
+        "fallback that an unstable q takes. Only SW03's config_supercell_auto.yaml "
+        "raises it, under its `on_imaginary: warn`; without that key the guard "
+        "stops the run before any S(Q,w) is computed.",
+    "show_plot suppressed":
+        "`plotting.show_plot_if_possible` refusing to open a window under pytest, "
+        "for the seven configs that set `show_plot: true` (KFe3J, aCVO x2, ZnCVO, "
+        "FeI2 SU(N), aRuCl3 x2). The refusal is what the test session wants; it is "
+        "a WARNING so that a run which would have hung names its test.",
 }
 
 HARVEST = os.environ.get("MAGCALC_SMOKE_HARVEST")
@@ -189,6 +199,12 @@ def test_shipped_config_runs_without_logging_an_error(config_path, tmp_path,
     exception check is satisfied by a task that never ran.
     """
     from magcalc import runner
+
+    # With logging disabled the handler below collects nothing and this test passes
+    # on anything, which is what it did in every full gate until 2026-12-09
+    # (tests/test_logging_guard.py).
+    assert logging.root.manager.disable < logging.WARNING, \
+        "logging is disabled: this test would see no ERROR or WARNING"
 
     run_path = _private_copy(config_path, tmp_path)
     monkeypatch.chdir(tmp_path)          # keep plots/caches out of the repo

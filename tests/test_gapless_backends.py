@@ -25,7 +25,6 @@ Only a degenerate group's TOTAL is an observable -- how a pair splits its weight
 depends on the eigenbasis each LAPACK returns -- so the comparisons are of totals.
 """
 import json
-import logging
 import os
 
 import numpy as np
@@ -35,7 +34,7 @@ import magcalc as mc
 from magcalc.generic_model import GenericSpinModel
 from magcalc.numerical import fibonacci_sphere_points
 
-logging.disable(logging.CRITICAL)
+pytestmark = pytest.mark.usefixtures("quiet_logging")   # see tests/conftest.py
 
 A = 3.0
 HERE = os.path.dirname(__file__)

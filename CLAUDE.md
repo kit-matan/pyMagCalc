@@ -858,6 +858,11 @@ Rules:
   fast suite still touches all code paths;
 - **run it as `pytest -m "" -rs` and account for every skip.** A skip is not a pass,
   and a MODULE-level one is invisible without `-rs`.
+- **never call `logging.disable(...)` at module level in a test file.** It is
+  process-wide, and every xdist worker imports every module, so six modules doing it
+  ran the whole gate with logging off and the config smoke test (which reads the log)
+  passed on anything until 2026-12-09. Use the `quiet_logging` fixture in
+  `tests/conftest.py`; `tests/test_logging_guard.py` fails on the module-level call.
 
 ### A skipped module is a silent hole (2026-08-16)
 

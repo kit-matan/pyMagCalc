@@ -4,7 +4,6 @@ Validated against Sunny 0.8.1 AND the textbook S=1/2 square-lattice Heisenberg A
     zero-point energy correction  dE = -0.157947 J/site
     ordered-moment reduction      dS =  0.1966       (<S^z> = S - dS)
 """
-import logging
 
 import numpy as np
 import pytest
@@ -17,8 +16,8 @@ from magcalc.generic_model import GenericSpinModel
 # process-global side effect, so it silenced warnings for every test module
 # collected after this one alphabetically -- which is most of them. The
 # "zero pytest warnings" the suite claims was partly that.
-pytestmark = pytest.mark.filterwarnings("ignore")
-logging.disable(logging.CRITICAL)
+pytestmark = [pytest.mark.filterwarnings("ignore"),
+              pytest.mark.usefixtures("quiet_logging")]
 
 
 def _build(cfg, S):
