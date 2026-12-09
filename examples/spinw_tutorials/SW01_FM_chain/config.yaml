@@ -65,7 +65,7 @@ plotting:
   powder_plot_filename: SW01_powder.png
   disp_title: "SW01 FM Heisenberg chain: dispersion"
   powder_title: "SW01 FM Heisenberg chain: powder average"
-  broadening: 0.1
+  broadening_width: 0.1
 
 calculation:
   cache_mode: "none"

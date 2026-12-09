@@ -269,6 +269,18 @@ Generator scripts must emit through
 `examples/spinw_tutorials/_compact_yaml.py` (`dump(cfg, f)`), never plain
 `yaml.safe_dump` (which explodes every vector into a bullet list).
 
+## 4b. Check the keys: `magcalc validate`
+
+The schema accepts keys it does not know, so a misspelled key used to run on the default
+without a word (`hamiltonain_builder`; `plotting.broadening`, whose real name is
+`broadening_width`). `magcalc validate <config>` and the top of every `magcalc run` log
+now report each key the engine does not read, with the closest known key;
+`magcalc validate --strict` exits 1 on one. Run it on every config you write. The lists
+are in `magcalc/known_keys.py`: **a new config key in the engine is added there in the
+same commit**, and `tests/test_known_keys.py` fails if it is not. Not checked:
+`interactions` entries, `magnetic_structure`, `q_path`, `parameters` and the beyond-LSWT
+blocks.
+
 ## 5. Verify every config change
 
 Run the config and check band energies at a few q against the previous values

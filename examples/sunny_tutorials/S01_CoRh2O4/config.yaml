@@ -68,7 +68,7 @@ plotting:
   powder_plot_filename: S01_CoRh2O4_powder.png
   disp_title: "CoRh2O4 LSWT dispersion"
   powder_title: "CoRh2O4 powder average"
-  broadening: 0.4
+  broadening_width: 0.4
 
 calculation:
   cache_mode: none

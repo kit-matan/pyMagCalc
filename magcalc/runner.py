@@ -272,6 +272,12 @@ def run_calculation(config_file: str):
     logger.info(f"Loaded configuration from {config_file}")
     config_dir = os.path.dirname(os.path.abspath(config_file))
 
+    # A misspelled key is accepted by the permissive schema and the run then uses
+    # the default without a word (`hamiltonain_builder`, `plotting.broadening`).
+    # Say so, on the file as written, before the model expands it.
+    from magcalc.known_keys import warn_unknown_keys
+    warn_unknown_keys(config, logger)
+
     # mCIF: an experimentally-determined magnetic structure (magnetic space group +
     # moments). `from_mcif: <file>` fills crystal_structure (lattice + magnetic-cell
     # atoms) and magnetic_structure (per-site directions) from the mCIF; the user still

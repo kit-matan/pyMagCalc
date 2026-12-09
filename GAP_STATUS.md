@@ -966,6 +966,67 @@ the wrong result before each fix, but were not themselves rerun on the unfixed t
 The Rust kernels needed no change: rsMagCalc's LSWT kernel is Colpa, which is
 paraunitary by construction, so it has no Gram–Schmidt path.
 
+### Unknown config keys, and tests that wrote into the repository, 2026-12-09
+
+Found by a review of the workspace. On branch `fix/config-keys-and-test-outputs`; the
+full gate has not been run on it. The fast suite read 1806 passed, 1 failed, 1 skipped
+(6 min 29 s); the failure was `test_classical_window.py`'s no-warning assertion on the
+`plotting.enabled` key below, which passes with the key removed.
+
+**A misspelled key ran on the default.** The schema is permissive (`extra='allow'` on
+every model, most blocks plain dicts), so `calculation: {hamiltonain_builder: symbolic}`
+passed `magcalc validate` and the run used `auto`. `magcalc/known_keys.py` now lists the
+keys the engine reads for the top level and nine blocks (`tasks`, `calculation`,
+`plotting`, `output`, `minimization`, `crystal_structure` with its lattice parameters and
+sites, `powder_average`, `energy_cut`, `fitting`). `magcalc run` logs a WARNING for each
+key outside them, with the closest known key, and `magcalc validate` prints the same
+(`--strict` exits 1). It replaces `validate`'s task-only list.
+
+What the first sweep found, in shipped files:
+
+| Where | Key | Effect |
+|-------|-----|--------|
+| `SW01_FM_chain`, `S01_CoRh2O4` | `plotting.broadening` (the runner reads `broadening_width`) | the plots used the default 0.2, not the 0.1 and 0.4 written; renamed |
+| `materials/FeI2/config_fei2.yaml` and three untracked `future_exmaples` configs | `plotting.show_structure` (the key is `plot_structure`) | ignored; renamed |
+| `TUTORIAL.md` §3 | `atoms_uc[].magmom_classical` "initial guess" | nothing reads it; removed from the example |
+| `gui/config_pure.yaml` | `tasks.run_dispersion`, `tasks.run_minimization` | ignored; left as found (the file is referenced by nothing) |
+| five test configs (`test_classical_window.py`, `test_guard_tolerances.py`, `test_kernels_cpn.py`, `test_kernels_classical.py`, `test_kernels_scga.py`) | `plotting.enabled` | nothing reads it; removed from `test_classical_window.py`, whose no-warning assertion it tripped, left in the other four |
+
+The Studio writes five editor fields into `plotting` (`energy_min`, `energy_max`,
+`broadening`, `energy_resolution`, `momentum_max`) that the runner does not read. It
+writes `energy_limits_disp` and `broadening_width` beside them, so they are accepted when
+the runner's key is present and reported when it is absent. `energy_resolution` and
+`momentum_max` have no runner key at all: those two Studio fields do nothing.
+
+The lists are kept current by `tests/test_known_keys.py` (28 tests): every key
+`tests/config_keys.py` finds the code reading, every schema field, every key in a shipped
+config and in a YAML block of TUTORIAL, CLAUDE, README and the guide must be known.
+Not checked: `interactions` entries, `magnetic_structure`, `q_path`, `parameters`, and
+the beyond-LSWT blocks (`scga`, `thermal_mc`, `kpm`, ...).
+
+**Two tests wrote into `examples/`.** `tests/test_q_neq_0_instability.py` wrote
+`.test_spiral.yaml` and `.test_fm.yaml` into `examples/spinw_tutorials/SW03_frustrated_chain/`
+and deleted them afterwards. Each test runs once per H(q) builder, so under xdist two
+workers shared one file name. Both now write to `tmp_path`.
+
+**The full gate rewrote tracked files.** The runner writes outputs beside the config, so
+the smoke test's `chdir(tmp_path)` did not keep them out of the repository.
+`examples/fitting/fit_params.yaml` and SW35's are tracked and came back from every gate
+differing in the 14th digit (commits `97787ea` and `8784bca` carry that churn). The smoke
+test now copies the config's directory to `tmp_path` and runs the copy; after the 64
+smoke cases the tree is clean.
+
+**Found on the way, not fixed: the gate's smoke test sees no log records.** Six test
+modules call `logging.disable(logging.CRITICAL)` at import (`test_corrections.py`,
+`test_accidental_degeneracy.py`, `test_gapless_backends.py`, `test_forward_model.py`,
+`test_sqw_batch.py`, `test_sqw_colpa_routing.py`). Every xdist worker imports every
+module at collection, so logging is off for the whole session and
+`test_shipped_config_runs_without_logging_an_error` passes whatever a config logs. Run
+alone (`pytest -m "" tests/test_config_smoke.py`), 10 of the 64 configs fail, on `master`
+as on this branch: seven on the `show_plot suppressed` warning, which is not in
+`ALLOWED_WARNINGS`, and three on `linalg` ERRORs at q = 0 (`SW10_energy_cut`,
+`SW37_triangular_AFM_instrument`, `SW03 config_supercell_auto.yaml`). OPEN_WORK item 15.
+
 ### Per-site g-tensors with parameter entries, 2026-10-13
 
 Found while modelling α-Cu₂V₂O₇ with a symmetry-related off-diagonal g_ac (the 16 Cu sites need ±g_ac). The g-tensor

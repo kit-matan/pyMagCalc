@@ -205,7 +205,8 @@ magcalc init my_config.yaml
 ```
 
 ### 2. Validate Configuration
-Check if your configuration file is valid:
+Check if your configuration file is valid. Keys the engine does not read (usually a
+typo) are reported with the closest known key; `--strict` makes them an error:
 ```bash
 magcalc validate my_config.yaml
 ```

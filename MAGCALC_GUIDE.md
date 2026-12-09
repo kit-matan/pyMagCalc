@@ -7,7 +7,7 @@ context can make a correct first change. It is a map, not the whole territory: t
 authoritative details live in the files it points to (§12), and when they disagree, the
 code and the tests win.
 
-*Last reviewed: 2026-11-11, against pyMagCalc master with the series checkpoint fingerprinting the K7 rounding (OPEN_WORK item 13), the K7 tiling measured on LANTA and the k_case 2 polarized clamp fixed (OPEN_WORK item 9), and before that rsMagCalc's K7 tiled over rows (the dimer series' order-9 memory traffic), and before that the δQ quadrature's 14-point rule (`QEResolution(nodes="s14")`), and before that `1256378` (the δQ quadrature's mixture by batched matmul, `e2ae02b`), and before that `2fe67a6` (the numeric H(q) builder, K8, and the exact-zero-mode rule) plus the dimer series' save and resume (`magcalc/sun/series_checkpoint.py`, `calculation.series_checkpoint`), and before that `bfae055` plus neutron-data phase 2's AMATERAS model and deterministic δQ quadrature (`magcalc/resolution.py`, `magcalc/qe_resolution.py`, the `fraction` and `prepare` hooks in `ForwardModel`), merged the same day after the dimer series' projective cluster-additive one-particle block (`_pca_one_particle`, OPEN_WORK item 11). This file is kept current with
+*Last reviewed: 2026-12-09, for the unknown-config-key check (`magcalc/known_keys.py`), and before that 2026-11-11, against pyMagCalc master with the series checkpoint fingerprinting the K7 rounding (OPEN_WORK item 13), the K7 tiling measured on LANTA and the k_case 2 polarized clamp fixed (OPEN_WORK item 9), and before that rsMagCalc's K7 tiled over rows (the dimer series' order-9 memory traffic), and before that the δQ quadrature's 14-point rule (`QEResolution(nodes="s14")`), and before that `1256378` (the δQ quadrature's mixture by batched matmul, `e2ae02b`), and before that `2fe67a6` (the numeric H(q) builder, K8, and the exact-zero-mode rule) plus the dimer series' save and resume (`magcalc/sun/series_checkpoint.py`, `calculation.series_checkpoint`), and before that `bfae055` plus neutron-data phase 2's AMATERAS model and deterministic δQ quadrature (`magcalc/resolution.py`, `magcalc/qe_resolution.py`, the `fraction` and `prepare` hooks in `ForwardModel`), merged the same day after the dimer series' projective cluster-additive one-particle block (`_pca_one_particle`, OPEN_WORK item 11). This file is kept current with
 every change that alters what it describes (§13).*
 
 ---
@@ -197,7 +197,7 @@ in RLU.
 
 ```bash
 magcalc run <config.yaml>          # run the tasks
-magcalc validate <config.yaml>     # schema check only
+magcalc validate <config.yaml>     # schema check, plus keys the engine does not read (--strict: error)
 magcalc symmetry <config.yaml> [--max-distance Å] [--json]   # bond orbits + allowed matrices
 magcalc fit <config.yaml>          # lmfit against neutron data in the `fitting:` block
 magcalc mcif <file.mcif> -o out.yaml       # magnetic CIF → config fragment
@@ -316,6 +316,7 @@ pytest -n0 ...               # serial; needed for -s or pdb
 |---|---|
 | `cli.py` | Typer CLI: `run`, `validate`, `symmetry`, `fit`, `mcif`, `mcif-out`, `init`, `where`, `guard` |
 | `schema.py`, `config_loader.py`, `yaml_io.py` | config validation, loading, canonical YAML output |
+| `known_keys.py` | the keys the engine reads, per config block; the unknown-key warning of `run` and `validate` (a new config key is added here too) |
 | `config_builder.py`, `generic_model.py` | symmetry expansion of atoms and bonds; `GenericSpinModel`; magnetic structures and supercells |
 | `cif_utils.py`, `cell_utils.py`, `mcif.py` | CIF reading; primitive/standard cells and BZ paths; magnetic CIF import and export |
 | `numeric_hq.py` | the numeric H(q) builder: terms resolved by the model's own builders into monomials (`HamiltonianTerms`), assembled per (S, p) by rsMagCalc's `DipoleHq` |

@@ -55,7 +55,7 @@ def test_ordering_wavevector_matches_analytic_j1j2_spiral():
     assert info["gain"] > 0.5
 
 
-def test_ferromagnet_on_frustrated_chain_is_flagged_as_q_neq_0():
+def test_ferromagnet_on_frustrated_chain_is_flagged_as_q_neq_0(tmp_path, monkeypatch):
     """The whole point: a k=0 FM supplied for the J1-J2 chain must be caught, even
     though its magnon spectrum is real and positive (both older guards are blind)."""
     cfg, _, _ = _chain_model()
@@ -67,23 +67,26 @@ def test_ferromagnet_on_frustrated_chain_is_flagged_as_q_neq_0():
     cfg["q_path"] = {"G": [0, 0, 0], "H": [1, 0, 0], "path": ["G", "H"],
                      "points_per_segment": 8}
     cfg["output"] = {"save_data": False}
-    p = os.path.join(os.path.dirname(SW03), ".test_fm.yaml")
-    yaml.safe_dump(cfg, open(p, "w"))
-    try:
-        with pytest.raises(ValueError) as exc:
-            run_calculation(p)
-    finally:
-        if os.path.exists(p):
-            os.remove(p)
+    p = tmp_path / "test_fm.yaml"             # not into examples/: see the spiral test
+    with open(p, "w") as fh:
+        yaml.safe_dump(cfg, fh)
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValueError) as exc:
+        run_calculation(str(p))
     msg = str(exc.value)
     assert "SPIRAL" in msg and "Luttinger" in msg
     assert f"{K_ANALYTIC:.6f}"[:5] in msg          # names k* ~ 0.2300...
 
 
-def test_true_spiral_config_is_not_flagged():
+def test_true_spiral_config_is_not_flagged(tmp_path, monkeypatch):
     """The rotating-frame single_k spiral IS the ground state, so the guard must stay
     silent (no false positive) -- it also confirms LT-flagged structures are only the
-    wrong ones."""
+    wrong ones.
+
+    The modified config goes to `tmp_path`. It used to be written to one fixed name
+    inside `examples/SW03_frustrated_chain/` and deleted afterwards; this test runs
+    once per H(q) builder, so under xdist two workers wrote, read and deleted the
+    same file, and a run killed midway left it in the repository."""
     cfg = yaml.safe_load(open(SW03))          # type: single_k, the correct spiral
     cfg["tasks"] = {"minimization": False, "dispersion": True}
     cfg["plotting"] = {"save_plot": False, "show_plot": False}
@@ -91,13 +94,11 @@ def test_true_spiral_config_is_not_flagged():
     cfg["q_path"] = {"G": [0, 0, 0], "H": [1, 0, 0], "path": ["G", "H"],
                      "points_per_segment": 8}
     cfg["output"] = {"save_data": False}
-    p = os.path.join(os.path.dirname(SW03), ".test_spiral.yaml")
-    yaml.safe_dump(cfg, open(p, "w"))
-    try:
-        run_calculation(p)                    # must not raise
-    finally:
-        if os.path.exists(p):
-            os.remove(p)
+    p = tmp_path / "test_spiral.yaml"
+    with open(p, "w") as fh:
+        yaml.safe_dump(cfg, fh)
+    monkeypatch.chdir(tmp_path)               # caches and plots stay out of the repo
+    run_calculation(str(p))                   # must not raise
 
 
 @pytest.fixture(autouse=True)

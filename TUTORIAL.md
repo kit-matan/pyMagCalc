@@ -89,7 +89,22 @@ The CLI uses a robust **Pydantic schema** to check if your configuration is vali
 
 ```bash
 magcalc validate config.yaml
+magcalc validate config.yaml --strict   # an unknown key is an error, not a warning
 ```
+
+The schema accepts keys it does not know, so a misspelled key would otherwise run on the
+default without a word. `validate` therefore also reports every key the engine does not
+read, with the closest known key:
+
+```text
+Warning: unknown config key `hamiltonain_builder` in `calculation` is ignored (did you mean `hamiltonian_builder`?).
+```
+
+`magcalc run` logs the same line as a WARNING at the top of the run. The check covers the
+top level and the `tasks`, `calculation`, `plotting`, `output`, `minimization`,
+`crystal_structure` (lattice parameters and sites), `powder_average`, `energy_cut` and
+`fitting` blocks. Blocks whose keys are your own names (`parameters`, `q_path` labels,
+`interactions` entries) are not checked.
 
 ### Step 4: Run
 Execute the calculations. The CLI will handle ground state minimization, dispersion, and plotting automatically.
@@ -170,8 +185,10 @@ crystal_structure:
     - label: "Fe1"
       pos: [0.5, 0.5, 0.0]
       spin_S: 2.5
-      magmom_classical: [0, 0, 1] # Initial guess
 ```
+
+The spin directions are not given here: they go in `magnetic_structure`, or come from
+the energy minimization.
 
 ### Interactions
 `pyMagCalc` supports both **explicit pair interactions** and **distance-based symmetry rules**.

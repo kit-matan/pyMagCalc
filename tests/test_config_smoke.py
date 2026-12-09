@@ -22,6 +22,7 @@ not the 4-minute iteration loop.
 import glob
 import logging
 import os
+import shutil
 
 import yaml
 
@@ -155,6 +156,29 @@ class _Collector(logging.Handler):
         return [r for r in self.records if r.levelno == logging.WARNING]
 
 
+# Regenerable outputs of earlier runs, left out of the private copy below.
+_GENERATED = shutil.ignore_patterns("*.png", "*.npz", "*.pck", "*.pkl", "pckFiles",
+                                    "cache", "pyMagCalc_cache", "__pycache__")
+
+
+def _private_copy(config_path, tmp_path):
+    """Copy the config's directory into `tmp_path` and return the copied config.
+
+    The runner writes its outputs BESIDE THE CONFIG (data files, plots, the fit
+    report and best-fit parameters), not into the working directory, so
+    `monkeypatch.chdir(tmp_path)` alone kept only the caches out of the repo. Two
+    shipped fit configs have their outputs tracked (`examples/fitting/fit_params.yaml`,
+    SW35's), so every full gate rewrote them with values differing in the 14th digit
+    and left the tree dirty; two commits (97787ea, 8784bca) are nothing but that
+    churn. A config's relative references (`from_mcif:`, `fitting.data_file:`) all
+    point into its own directory, so the copy runs exactly as the original would.
+    """
+    src = os.path.dirname(os.path.abspath(config_path))
+    dst = os.path.join(str(tmp_path), "run")
+    shutil.copytree(src, dst, ignore=_GENERATED)
+    return os.path.join(dst, os.path.basename(config_path))
+
+
 @pytest.mark.slow
 @pytest.mark.parametrize("config_path", _configs())
 def test_shipped_config_runs_without_logging_an_error(config_path, tmp_path,
@@ -166,12 +190,13 @@ def test_shipped_config_runs_without_logging_an_error(config_path, tmp_path,
     """
     from magcalc import runner
 
+    run_path = _private_copy(config_path, tmp_path)
     monkeypatch.chdir(tmp_path)          # keep plots/caches out of the repo
     handler = _Collector()
     root = logging.getLogger()
     root.addHandler(handler)
     try:
-        runner.run_calculation(config_path)
+        runner.run_calculation(run_path)
     finally:
         root.removeHandler(handler)
 
@@ -196,6 +221,38 @@ def test_shipped_config_runs_without_logging_an_error(config_path, tmp_path,
             f"{rel} logged {len(unexpected)} unexpected warning(s):\n{msgs}\n\n"
             f"If the warning is correct and expected for this config, add a substring "
             f"of it to ALLOWED_WARNINGS with a reason. If it is not, that is the bug.")
+
+
+def test_the_smoke_run_works_on_a_copy_with_its_data(tmp_path):
+    """The copy is outside the repo and carries the files the config refers to."""
+    src = os.path.join(ROOT, "examples", "fitting", "fit_dispersion.yaml")
+    run_path = _private_copy(src, tmp_path)
+    assert os.path.commonpath([run_path, str(tmp_path)]) == str(tmp_path)
+    assert not os.path.abspath(run_path).startswith(os.path.join(ROOT, "examples"))
+    with open(run_path) as fh, open(src) as orig:
+        assert fh.read() == orig.read()
+    assert os.path.isfile(os.path.join(os.path.dirname(run_path), "disp_data.txt"))
+
+
+def test_every_relative_reference_of_a_shipped_config_is_in_its_own_directory():
+    """What makes the private copy equivalent to running in place. A config that
+    points outside its directory would pass in place and fail in the copy."""
+    for param in _configs():
+        path = param.values[0]
+        try:
+            with open(path) as fh:
+                doc = yaml.safe_load(fh)
+        except Exception:
+            continue
+        refs = [doc.get("from_mcif"), doc.get("python_model_file"),
+                (doc.get("fitting") or {}).get("data_file"),
+                (doc.get("crystal_structure") or {}).get("cif_file")]
+        for ref in refs:
+            if not ref or os.path.isabs(str(ref)):
+                continue
+            here = os.path.dirname(os.path.abspath(path))
+            target = os.path.abspath(os.path.join(here, str(ref)))
+            assert os.path.commonpath([target, here]) == here, (path, ref)
 
 
 def test_the_skip_list_stays_short_and_justified():

@@ -140,7 +140,7 @@ plotting:
   show_plot: false
   save_plot: true
   disp_plot_filename: disp_plot.png
-  show_structure: false
+  plot_structure: false
 q_path:
   Gamma: [0, 0, 0]
   M: [0.5, 0, 0]

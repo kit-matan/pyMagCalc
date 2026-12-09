@@ -387,7 +387,7 @@ def test_the_guard_is_on_by_default_and_reachable_from_a_config(tmp_path, caplog
                                  "window": "cosine"},
         "q_path": {"G": [0, 0, 0], "X": [0.5, 0, 0], "path": ["G", "X"],
                    "points_per_segment": 2},
-        "plotting": {"enabled": False, "save_plot": False, "show_plot": False},
+        "plotting": {"save_plot": False, "show_plot": False},
         "output": {"save_data": False},
     }
     path = os.path.join(str(tmp_path), "c.yaml")

@@ -251,37 +251,9 @@ output:
         f.write(template)
     typer.echo(f"Created template config: {filename}")
 
-# Task keys understood by runner.run_calculation. Anything outside this set
-# in `tasks:` is most likely a typo, so we surface it as a warning during
-# `validate` even though the schema is otherwise permissive (extra='allow').
-_KNOWN_TASK_KEYS = {
-    # Beyond-LSWT tasks. These were missing, so `magcalc validate` warned that real,
-    # runner-handled tasks "will be ignored" -- advice that is exactly backwards.
-    "scga",
-    "thermal_mc",
-    "sampled_correlations",
-    "static_sqw",
-    "static_correlations",
-    "wang_landau",
-    "sun_sampled_correlations",
-    "kpm_sqw",
-    "minimization",
-    "dispersion",
-    "sqw_map",
-    "powder_average",
-    "corrections",
-    "energy_cut",
-    "calculate_dispersion",
-    "calculate_sqw_map",
-    "export_csv",
-    "plot_dispersion",
-    "plot_sqw_map",
-    "plot_structure",
-    "run_plotting",
-    "run_powder_average",
-    "fit",
-    "plot_fit",
-}
+# The keys the engine reads, per config block, for `validate`'s unknown-key check,
+# live in `magcalc/known_keys.py`.
+from magcalc.known_keys import find_unknown_keys
 
 
 @app.command()
@@ -473,7 +445,8 @@ def symmetry(
 
 @app.command()
 def validate(
-    config_file: Annotated[str, typer.Argument(help="Path to the config.yaml file")]
+    config_file: Annotated[str, typer.Argument(help="Path to the config.yaml file")],
+    strict: Annotated[bool, typer.Option("--strict", help="Fail (exit 1) on an unknown key instead of warning")] = False,
 ):
     """
     Validate a configuration file against the schema.
@@ -485,8 +458,11 @@ def validate(
         `python_model_file:` or `spin_model_module:` (the schema is skipped,
         we only check the minimum keys that runner.run_calculation requires).
 
-    Unknown task keys are reported as warnings (likely typos) — e.g.
-    `run_dispersion:` instead of `dispersion:`.
+    Keys the engine does not read are reported as warnings (likely typos), with the
+    closest known key: `run_dispersion:` for `dispersion:`, `hamiltonain_builder:`
+    for `hamiltonian_builder:`. The schema itself accepts them, so without this a
+    misspelled key runs on the default. `--strict` makes them an error. The checked
+    blocks and their keys are in `magcalc/known_keys.py`.
     """
     if not os.path.exists(config_file):
         typer.secho(f"Error: File {config_file} not found.", fg=typer.colors.RED)
@@ -539,15 +515,14 @@ def validate(
         )
         raise typer.Exit(code=1)
 
-    # Soft check: surface unknown task keys as a warning.
-    tasks = section.get("tasks") or {}
-    unknown = sorted(k for k in tasks if k not in _KNOWN_TASK_KEYS)
-    if unknown:
-        typer.secho(
-            f"Warning: unknown task key(s) {unknown} will be ignored by the runner. "
-            f"Did you mean one of: dispersion, sqw_map, plot_dispersion, ...?",
-            fg=typer.colors.YELLOW,
-        )
+    # Soft check: keys the engine does not read (the schema is permissive).
+    unknown = find_unknown_keys(section)
+    for u in unknown:
+        typer.secho(f"Warning: {u.message()}.", fg=typer.colors.YELLOW)
+    if unknown and strict:
+        typer.secho(f"Validation Failed: {len(unknown)} unknown key(s) (--strict).",
+                    fg=typer.colors.RED)
+        raise typer.Exit(code=1)
 
     typer.secho(f"Success: {config_file} is valid.", fg=typer.colors.GREEN)
 
