@@ -968,8 +968,8 @@ paraunitary by construction, so it has no Gram–Schmidt path.
 
 ### Unknown config keys, tests that wrote into the repository, and a blind smoke test, 2026-12-09
 
-Found by a review of the workspace. On branch `fix/config-keys-and-test-outputs`, not
-merged; the gate is at the end of this section.
+Found by a review of the workspace. Merged to master on 2026-12-09; the gate is at the
+end of this section.
 
 **A misspelled key ran on the default.** The schema is permissive (`extra='allow'` on
 every model, most blocks plain dicts), so `calculation: {hamiltonain_builder: symbolic}`
@@ -1053,10 +1053,10 @@ and the count line leaves such modes out. A finite-energy mode still warns. Only
 log level changed: `tests/test_zero_mode_log_noise.py` (4 tests) pins the quiet Bragg
 points, the unchanged intensities and both still-loud cases, and fails on the old code.
 
-Full gate with all of the above: **3327 passed, 2 skipped, 0 failed, 24 min 08 s**
-(`MAGCALC_NO_GUI=1 python -m pytest -m "" -rs` from the workspace root, 2026-12-09,
-pyMagCalc on branch `fix/config-keys-and-test-outputs`, fMagCalc `ef31a5b`, rsMagCalc
-`eea7c0d`). That is the 3287 of the bug audit's gate plus 40 new tests, with the smoke
+Full gate with all of the above and the Studio change: **3328 passed, 2 skipped,
+0 failed, 31 min 15 s** (`MAGCALC_NO_GUI=1 python -m pytest -m "" -rs` from the workspace
+root, 2026-12-09, pyMagCalc `c12f34a`, fMagCalc `55d5115`, rsMagCalc `eea7c0d`, magpipe
+`e92b2c7`). That is the 3287 of the bug audit's gate plus 41 new tests, with the smoke
 test now reading the log, and the tree was clean afterwards. The skips are the
 structural pair (`seekpath` present, ALPS present).
 

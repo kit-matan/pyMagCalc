@@ -827,7 +827,8 @@ Reference: `magcalc/sun/entangled.py`, `tests/test_entangled_units.py`.
 
 `pytest` runs the FAST suite (**807 of 986 collected tests**): the `slow`
 marker (pytest.ini) holds the deep validations (ED oracles, convergence sweeps,
-integration runs). The last full gate was **1735 passed, 2 skipped, 0 failed**
+integration runs). The latest full gate is **3328 passed, 2 skipped, 0 failed**
+(2026-12-09, 31 min 15 s; GAP_STATUS). An earlier one was **1735 passed, 2 skipped, 0 failed**
 (`MAGCALC_NO_GUI=1 pytest -m "" -rs` from the workspace root, 2026-10-22, **14 min 34 s**,
 1737 collected there since it also picks up `fMagCalc/tests` and `magpipe/tests`; run on
 f0bbe3d, master after merging the symmetry-propagation fix 7e2dfd9 with the rule-value

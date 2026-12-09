@@ -244,8 +244,7 @@ known; item 3 is done:
       installed dylib was linked by hand against the CommandLineTools SDK.
 
 15. **Unknown config keys were accepted in silence; tests wrote into `examples/`; the
-    gate's smoke test saw no log records. DONE 2026-12-09 on branch
-    `fix/config-keys-and-test-outputs`, not merged.** `magcalc/known_keys.py`, a WARNING
+    gate's smoke test saw no log records. DONE 2026-12-09 merged to master.** `magcalc/known_keys.py`, a WARNING
     from `magcalc run` and from `magcalc validate` (`--strict`); the two
     `test_q_neq_0_instability.py` tests on `tmp_path`; the smoke test on a private copy
     of each example directory. Six test modules called `logging.disable` at import and
@@ -254,12 +253,12 @@ known; item 3 is done:
     `show_plot suppressed`, and three logged `linalg` warnings about exact zero modes at
     Bragg points, which were noise on correct spectra and are DEBUG now
     (`GAP_STATUS.md`, "Unknown config keys, tests that wrote into the repository, and a
-    blind smoke test"). Gate 3327 passed, 2 skipped, 0 failed, 24 min 08 s.
+    blind smoke test"). Gate 3328 passed, 2 skipped, 0 failed, 31 min 15 s.
     - DONE 2026-12-09: the Studio's `energy_resolution` and `momentum_max` plot fields,
       written to the config and read by nothing, are removed from the web and the
       native Studio (`tests/test_known_keys.py` fails if one comes back). A config
       saved earlier still loads and runs. fMagCalc's two tests that called
-      `logging.disable` use a fixture too (fMagCalc branch `fix/test-logging-scope`).
+      `logging.disable` use a fixture too (fMagCalc `55d5115`).
     - **Open:** the wiki is stale for TUTORIAL and the guide. Re-sync after the branch
       is on master (`python tools/sync_wiki.py --push`).
 
