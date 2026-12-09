@@ -295,8 +295,6 @@ function App() {
       energy_min: 0,
       energy_max: 10,
       broadening: 0.2,
-      energy_resolution: 0.05,
-      momentum_max: 4.0,
       auto_scale_disp: true,
       save_plot: false,
       show_plot: false,
@@ -2450,16 +2448,6 @@ function App() {
                           <label>Broadening <span style={{ textTransform: 'none' }}>(meV)</span></label>
                           <input type="number" step="0.01" value={config.plotting.broadening} className="minimal-input"
                             onChange={(e) => updateField('plotting', 'broadening', parseFloat(e.target.value))} />
-                        </div>
-                        <div className="input-group">
-                          <label>Energy Res. <span style={{ textTransform: 'none' }}>(meV)</span></label>
-                          <input type="number" step="0.01" value={config.plotting.energy_resolution} className="minimal-input"
-                            onChange={(e) => updateField('plotting', 'energy_resolution', parseFloat(e.target.value))} />
-                        </div>
-                        <div className="input-group" style={{ gridColumn: '1 / -1' }}>
-                          <label>Momentum Max (Å⁻¹)</label>
-                          <input type="number" step="0.1" value={config.plotting.momentum_max} className="minimal-input"
-                            onChange={(e) => updateField('plotting', 'momentum_max', parseFloat(e.target.value))} />
                         </div>
                         <div className="input-group" style={{ gridColumn: '1 / -1' }}>
                           <label>Visualization Targets</label>

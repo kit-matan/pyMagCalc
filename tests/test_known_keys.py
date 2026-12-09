@@ -261,3 +261,24 @@ def test_validate_strict_passes_a_clean_config(tmp_path):
     r = _validate(SW01, "--strict")
     assert r.returncode == 0, r.stdout + r.stderr
     assert "Warning" not in r.stdout
+
+
+def test_the_studio_writes_no_field_that_nothing_reads():
+    """`energy_resolution` and `momentum_max` were two Studio inputs that went into the
+    config and were read by nothing. They were removed from both Studios on
+    2026-12-09; an editor field with no runner key must not come back."""
+    dead = [f for fields in known_keys.EDITOR_KEYS.values()
+            for f, runner_key in fields.items() if runner_key is None]
+    assert sorted(dead) == ["energy_resolution", "momentum_max"]
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    sources = []
+    for sub, ext in (("gui/src", (".js", ".jsx")),
+                     ("native/MagCalcStudio/Sources", (".swift",))):
+        for d, _, files in os.walk(os.path.join(root, sub)):
+            sources += [os.path.join(d, f) for f in files if f.endswith(ext)]
+    assert len(sources) > 10
+    for path in sources:
+        with open(path) as fh:
+            text = fh.read()
+        for field in dead:
+            assert field not in text, f"{os.path.relpath(path, root)} writes `{field}`"

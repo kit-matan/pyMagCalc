@@ -32,8 +32,6 @@ export const DEFAULT_CONFIG = {
     energy_min: 0,
     energy_max: 20,
     broadening: 0.2,
-    energy_resolution: 0.05,
-    momentum_max: 4.0,
     auto_scale_disp: true,
     save_plot: true,
     disp_plot_filename: 'disp_plot.png',

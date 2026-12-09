@@ -132,6 +132,8 @@ EDITOR_KEYS: Dict[str, Dict[str, Optional[str]]] = {
         "broadening": "broadening_width",
         "energy_min": "energy_limits_disp",
         "energy_max": "energy_limits_disp",
+        # No runner key. The Studio stopped writing these two on 2026-12-09 (they did
+        # nothing); configs saved before that still carry them.
         "energy_resolution": None,
         "momentum_max": None,
     },

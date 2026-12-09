@@ -994,9 +994,11 @@ The Studio writes five editor fields into `plotting` (`energy_min`, `energy_max`
 `broadening`, `energy_resolution`, `momentum_max`) that the runner does not read. It
 writes `energy_limits_disp` and `broadening_width` beside them, so they are accepted when
 the runner's key is present and reported when it is absent. `energy_resolution` and
-`momentum_max` have no runner key at all: those two Studio fields do nothing.
+`momentum_max` have no runner key at all: those two Studio fields did nothing, and
+were removed from the web and the native Studio on 2026-12-09 (the two inputs, their
+defaults and the Swift model fields; an older config that carries them still loads).
 
-The lists are kept current by `tests/test_known_keys.py` (28 tests): every key
+The lists are kept current by `tests/test_known_keys.py` (29 tests): every key
 `tests/config_keys.py` finds the code reading, every schema field, every key in a shipped
 config and in a YAML block of TUTORIAL, CLAUDE, README and the guide must be known.
 Not checked: `interactions` entries, `magnetic_structure`, `q_path`, `parameters`, and

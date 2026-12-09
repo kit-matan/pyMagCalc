@@ -463,8 +463,6 @@ enum YAMLConfig {
                 ?? p["energy_limits_disp"]?.arrayValue?.last?.doubleValue ?? config.plotting.energyMax
             config.plotting.broadening = p["broadening"]?.doubleValue
                 ?? p["broadening_width"]?.doubleValue ?? config.plotting.broadening
-            config.plotting.energyResolution = p["energy_resolution"]?.doubleValue ?? config.plotting.energyResolution
-            config.plotting.momentumMax = p["momentum_max"]?.doubleValue ?? config.plotting.momentumMax
             if case .bool(let b)? = p["save_plot"] { config.plotting.savePlot = b }
             if case .bool(let b)? = p["show_plot"] { config.plotting.showPlot = b }
             if case .bool(let b)? = p["plot_structure"] { config.plotting.plotStructure = b }

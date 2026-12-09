@@ -113,12 +113,9 @@ struct TasksView: View {
                 }
                 GridRow {
                     NumberField(label: "Broadening (meV)", value: $model.config.plotting.broadening)
-                    NumberField(label: "Energy Res. (meV)", value: $model.config.plotting.energyResolution)
                 }
             }
             .frame(maxWidth: 420)
-            NumberField(label: "Momentum Max (Å⁻¹)", value: $model.config.plotting.momentumMax)
-                .frame(maxWidth: 200)
 
             Text("Visualization Targets").font(.caption).foregroundStyle(.secondary)
             TaskToggleCard(title: "Auto-scale Y-Axis", subtitle: "Dispersion fits energy range (ignores Energy Min/Max)",

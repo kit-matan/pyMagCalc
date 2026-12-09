@@ -316,8 +316,6 @@ struct PlottingSettings: Codable, Hashable {
     var energyMin: Double = 0
     var energyMax: Double = 10
     var broadening: Double = 0.2
-    var energyResolution: Double = 0.05
-    var momentumMax: Double = 4.0
     var autoScaleDisp = true
     var savePlot = false
     var showPlot = false
@@ -329,8 +327,6 @@ struct PlottingSettings: Codable, Hashable {
         case energyMin = "energy_min"
         case energyMax = "energy_max"
         case broadening
-        case energyResolution = "energy_resolution"
-        case momentumMax = "momentum_max"
         case autoScaleDisp = "auto_scale_disp"
         case savePlot = "save_plot"
         case showPlot = "show_plot"
@@ -347,8 +343,6 @@ struct PlottingSettings: Codable, Hashable {
         energyMin = try c.decodeIfPresent(Double.self, forKey: .energyMin) ?? d.energyMin
         energyMax = try c.decodeIfPresent(Double.self, forKey: .energyMax) ?? d.energyMax
         broadening = try c.decodeIfPresent(Double.self, forKey: .broadening) ?? d.broadening
-        energyResolution = try c.decodeIfPresent(Double.self, forKey: .energyResolution) ?? d.energyResolution
-        momentumMax = try c.decodeIfPresent(Double.self, forKey: .momentumMax) ?? d.momentumMax
         autoScaleDisp = try c.decodeIfPresent(Bool.self, forKey: .autoScaleDisp) ?? d.autoScaleDisp
         savePlot = try c.decodeIfPresent(Bool.self, forKey: .savePlot) ?? d.savePlot
         showPlot = try c.decodeIfPresent(Bool.self, forKey: .showPlot) ?? d.showPlot

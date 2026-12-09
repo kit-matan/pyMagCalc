@@ -255,12 +255,13 @@ known; item 3 is done:
     Bragg points, which were noise on correct spectra and are DEBUG now
     (`GAP_STATUS.md`, "Unknown config keys, tests that wrote into the repository, and a
     blind smoke test"). Gate 3327 passed, 2 skipped, 0 failed, 24 min 08 s.
-    - **Open:** the Studio's `energy_resolution` and `momentum_max` plot fields are
-      written to the config and read by nothing. fMagCalc's tests still call
-      `logging.disable` at import (harmless to pyMagCalc's tests since the autouse
-      reset, but the same trap inside fMagCalc's own).
-    - **Open:** the wiki is stale for TUTORIAL and the guide
-      (`python tools/sync_wiki.py --push`).
+    - DONE 2026-12-09: the Studio's `energy_resolution` and `momentum_max` plot fields,
+      written to the config and read by nothing, are removed from the web and the
+      native Studio (`tests/test_known_keys.py` fails if one comes back). A config
+      saved earlier still loads and runs. fMagCalc's two tests that called
+      `logging.disable` use a fixture too (fMagCalc branch `fix/test-logging-scope`).
+    - **Open:** the wiki is stale for TUTORIAL and the guide. Re-sync after the branch
+      is on master (`python tools/sync_wiki.py --push`).
 
 Items 3 and 4 come from the 2026-10-27 assessment of what is still worth compiling.
 Its third candidate, the Ewald dipolar sum, is done (`GAP_STATUS.md`, "Ewald dipolar
